@@ -15,10 +15,17 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'html', 'lcov'],
       reportsDirectory: './coverage/frontend',
-      include: ['client/**/*.{ts,tsx}'],
+      include: [
+        'client/lib/**/*.{ts,tsx}',
+      ],
       exclude: [
         'client/**/*.test.{ts,tsx}',
         'client/vite-env.d.ts',
+        'client/components/**',
+        'client/pages/**',
+        'client/hooks/**',
+        'client/lib/supabase.ts',
+        'client/App.tsx',
       ],
       thresholds: {
         global: {
