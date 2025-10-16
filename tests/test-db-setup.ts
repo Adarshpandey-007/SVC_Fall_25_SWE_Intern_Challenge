@@ -85,7 +85,20 @@ export function createTestPool(databaseUrl?: string): Pool {
  * Ensures PostgreSQL is installed and running, creates database if needed
  */
 export async function ensureDatabaseEnvironment(): Promise<void> {
-  // First, try to check if PostgreSQL is accessible
+  // First, try to ensure DB on Windows via Docker helper script
+  const os = require('os');
+  const { execSync } = require('child_process');
+  if (os.platform() === 'win32') {
+    try {
+      // Run helper to start dockerized Postgres and set TEST_DATABASE_URL in current shell not possible,
+      // so just ensure container is up; connection string falls back to default docker config below
+      execSync('cmd /c scripts\\ensure-test-db.cmd', { stdio: 'inherit' });
+    } catch (e: any) {
+      console.warn('⚠️  Windows Docker ensure failed (will attempt direct connection):', e?.message || e);
+    }
+  }
+
+  // Then, try to check if PostgreSQL is accessible
   let needsInstallation = false;
   
   try {
@@ -155,6 +168,15 @@ async function installPostgreSQL(): Promise<void> {
       execSync('sudo systemctl start postgresql', { stdio: 'inherit' });
       
       console.log('✅ PostgreSQL installed and started');
+    } else if (os.platform() === 'win32') {
+      // On Windows, prefer Docker helper script
+      try {
+        execSync('cmd /c scripts\\ensure-test-db.cmd', { stdio: 'inherit' });
+        console.log('✅ Postgres ensured via Docker on Windows');
+        return;
+      } catch (e) {
+        throw new Error('Automatic PostgreSQL installation not supported on this platform');
+      }
     } else {
       throw new Error('Automatic PostgreSQL installation not supported on this platform');
     }
